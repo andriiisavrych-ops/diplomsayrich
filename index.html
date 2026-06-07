@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Concrete Optimizer — дипломний проєкт</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="authOverlay" class="auth-overlay no-print">
+    <section class="auth-card">
+      <div class="auth-head">
+        <div class="auth-logo">🏗️</div>
+        <div>
+          <h2>CONCRETE OPTIMIZER</h2>
+          <p>Авторизація / Authorization <span class="mini-badge">v33</span></p>
+        </div>
+        <div class="auth-lock">🔒</div>
+      </div>
+
+      <div class="auth-panel">
+        <h3>ДОСТУП ДО СИСТЕМИ / SYSTEM ACCESS</h3>
+        <p class="auth-muted">Вхід користувача для доступу до модулів дипломного проєкту.</p>
+
+        <label class="auth-field">
+          <span>ЛОГІН</span>
+          <div class="auth-input-wrap">👤 <input id="authLogin" type="text" value="admin" autocomplete="username"></div>
+        </label>
+        <label class="auth-field">
+          <span>ПАРОЛЬ</span>
+          <div class="auth-input-wrap">🔒 <input id="authPassword" type="password" value="admin" autocomplete="current-password"></div>
+        </label>
+
+        <div class="auth-actions">
+          <button id="loginBtn" class="auth-primary">🔐 УВІЙТИ В СИСТЕМУ</button>
+          <button id="telegramLoginBtn" class="auth-secondary">🔑 ВХІД ЧЕРЕЗ TELEGRAM</button>
+        </div>
+        <p id="authMessage" class="auth-message">Ролі: admin/admin, driver/driver, logist/logist, mechanic/mechanic</p>
+        <button id="clearSessionBtn" class="auth-secondary" style="width:100%;margin-top:10px">🧹 Очистити сесію входу</button>
+        <p class="auth-help">Забули пароль? <u>Зверніться до адміністрації</u></p>
+      </div>
+
+      <div class="auth-warning">Навчальний прототип для дипломної роботи. Дані зберігаються у localStorage браузера.</div>
+    </section>
+  </div>
+
+  <header class="app-shell sticky top-0 z-40 glass border-b border-slate-800/60 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="logo">🏗️</div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-black tracking-tight">Concrete Optimizer <span class="badge">Diploma v33</span></h1>
+          <p class="text-xs md:text-sm text-slate-400">Програма для оптимізації процесу приготування бетонної суміші</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="chip"><i class="status-dot"></i> Навчальний JS-проєкт</span>
+        <span id="adminRoleBadge" class="chip hidden">Адмін-права</span><span id="roleBadge" class="chip">Роль: —</span>
+        <span id="currentUserLabel" class="chip">Гість</span>
+        <button id="logoutBtn" class="btn-secondary py-2 px-3 text-xs">Вийти</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6">
+    <aside class="xl:col-span-3 space-y-4 no-print">
+      <section class="card p-4">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-400 mb-3">Меню системи</h2>
+        <nav id="tabs" class="space-y-2"></nav>
+      </section>
+      <section class="card p-4">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-400 mb-3">Швидкі дії</h2>
+        <div class="grid gap-2">
+          <button id="saveMixBtn" class="btn-primary">💾 Зберегти заміс</button>
+          <button id="printBtn" class="btn-secondary">🧾 Сформувати техкарту</button>
+          <button id="demoBtn" class="btn-secondary">⚡ Демо M600 / П4</button>
+          <button id="clearHistoryBtn" class="btn-danger">🧹 Очистити історію</button>
+        </div>
+      </section>
+      <section class="card p-4">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-400 mb-3">Telegram-бот</h2>
+        <div class="phone">
+          <div class="phone-top"></div>
+          <div class="p-3 border-b border-slate-800 flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-yellow-400 text-slate-950 grid place-items-center font-black">🤖</div>
+            <div><p class="text-xs font-bold">ConcreteOpt_Bot</p><p class="text-[10px] text-emerald-400">online</p></div>
+          </div>
+          <div id="botScreen" class="p-3 space-y-3 text-xs h-72 overflow-y-auto"></div>
+          <div class="grid grid-cols-2 gap-2 p-3 border-t border-slate-800">
+            <button type="button" data-bot="/recipe" class="bot-btn">/recipe</button>
+            <button type="button" data-bot="/route" class="bot-btn">/route</button>
+            <button type="button" data-bot="/chem" class="bot-btn">/chem</button>
+            <button type="button" data-bot="/risk" class="bot-btn">/risk</button>
+            <button type="button" data-bot="/cost" class="bot-btn">/cost</button>
+            <button type="button" data-bot="/bzv" class="bot-btn">/bzv</button>
+          </div>
+          <div class="p-3 pt-0 grid grid-cols-[1fr_auto] gap-2">
+            <input id="botInput" class="input text-xs" placeholder="Напр. /ttn або /help">
+            <button id="botSendBtn" type="button" class="btn-primary px-3 py-2 text-xs">➤</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="xl:col-span-9 space-y-6">
+      <section id="panel-calculator" class="panel card p-5 md:p-7">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
+          <div>
+            <h2 class="title">📊 Оптимізатор рецептури</h2>
+            <p class="subtitle">Розрахунок складу на основі марки М100–М800, рухливості, вологості, хімічної добавки та умов доставки.</p>
+          </div>
+          <div id="riskBadge" class="risk ok">OK</div>
+        </div>
+
+        <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <label class="field"><span>Марка бетону</span><select id="grade" class="input"></select></label>
+          <label class="field"><span>Тип цементу</span><select id="cementType" class="input"></select></label>
+          <label class="field"><span>Рухливість вручну</span><select id="mobility" class="input"></select></label>
+          <label class="field"><span>Об’єм замісу, м³</span><input id="volume" class="input" type="number" value="1" min="0.1" step="0.1"></label>
+          <label class="field"><span>Хімічна добавка</span><select id="admixture" class="input"></select></label>
+          <label class="field"><span>Вологість піску: <b id="sandMoistureLabel" class="accent">4.5%</b></span><input id="sandMoisture" type="range" min="0" max="12" step="0.1" value="4.5" class="slider"></label>
+          <label class="field"><span>Вологість щебеню: <b id="stoneMoistureLabel" class="accent">1.5%</b></span><input id="stoneMoisture" type="range" min="0" max="8" step="0.1" value="1.5" class="slider"></label>
+        </div>
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button id="calculateBtn" type="button" class="btn-primary">🧮 Розрахувати</button>
+          <span class="subtitle">Після зміни параметрів натисни кнопку, щоб оновити результати нижче.</span>
+        </div>
+
+        <div id="materialCards" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-6"></div>
+        <div class="grid md:grid-cols-3 gap-4 mt-6">
+          <article class="metric"><span>Прогноз міцності</span><b id="strengthValue">—</b><small>МПа на 28 добу</small></article>
+          <article class="metric"><span>Живучість суміші</span><b id="lifeValue">—</b><small>хв до критичної втрати</small></article>
+          <article class="metric"><span>Собівартість</span><b id="costValue">—</b><small>грн за заміс</small></article>
+        </div>
+        <div id="recommendations" class="mt-6 rounded-3xl bg-slate-950/75 border border-slate-800 p-5 text-sm leading-7"></div>
+      </section>
+
+      
+      <section id="panel-driver" class="panel card p-5 md:p-7 hidden">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-5">
+          <div>
+            <h2 class="title">🚛 Кабінет водія</h2>
+            <p class="subtitle">У кабінеті водія доступна панель поточного рейсу: статуси, ТТН, друк і звіт логісту. Нижче — заявки на відпустку, вихідний та повідомлення про поломку авто.</p>
+          </div>
+        </div>
+
+        <div class="admin-box mt-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-black text-lg">🚛 Панель рейсу водія</h3>
+                <p class="subtitle">Водій відкриває «Маршрути», бачить завдання, змінює статус, формує ТТН і надсилає звіт логісту.</p>
+              </div>
+              <button id="driverRefreshBtn" class="btn-secondary">Оновити завдання</button>
+            </div>
+            <div id="driverTaskCard" class="bg-slate-950/75 border border-slate-800 rounded-3xl p-5 text-sm leading-7 mb-5"></div>
+            <div class="flex gap-2 flex-wrap mb-4">
+              <button id="driverGenerateTtnBtn" class="btn-primary">📄 Сформувати ТТН</button>
+              <button id="driverPrintTtnBtn" class="btn-secondary">🖨️ Друк ТТН</button>
+            </div>
+            <div id="driverTtnCard" class="ttn-card hidden"><p class="text-slate-400">Натисни «Сформувати ТТН», щоб показати бланк.</p></div>
+            <div class="grid md:grid-cols-4 gap-3 my-5">
+              <button data-driver-status="Завантажено" class="btn-secondary driver-status-btn">🏭 Завантажено</button>
+              <button data-driver-status="В дорозі" class="btn-primary driver-status-btn">🚚 В дорозі</button>
+              <button data-driver-status="На об’єкті" class="btn-secondary driver-status-btn">📍 На об’єкті</button>
+              <button data-driver-status="Розвантажено" class="btn-secondary driver-status-btn">✅ Розвантажено</button>
+            </div>
+            <div class="grid md:grid-cols-3 gap-4">
+              <label class="field"><span>Фактична осадка на об’єкті / рухливість</span><select id="driverSlump" class="input"><option>П2</option><option selected>П3</option><option>П4</option><option>П5</option></select></label>
+              <label class="field"><span>Фактична температура суміші, °C</span><input id="driverMixTemp" class="input" type="number" value="24"></label>
+              <label class="field"><span>Коментар водія</span><input id="driverComment" class="input" placeholder="Напр. затримка на КПП 10 хв"></label>
+            </div>
+            <button id="driverReportBtn" class="btn-primary mt-4">📨 Надіслати звіт логісту</button>
+            <div id="driverReports" class="mt-5 space-y-3"></div>
+          </div>
+
+
+        <div class="admin-box mt-6">
+          <h3 class="font-black text-lg mb-2">📝 Заявки та технічні повідомлення</h3>
+          <p class="subtitle mb-4">Водій може подати заявку на відпустку, вихідний або повідомити логіста про поломку автомобіля.</p>
+          <div class="grid md:grid-cols-3 gap-4">
+            <label class="field"><span>Тип заявки</span><select id="driverRequestType" class="input"><option value="Відпустка">🌴 Відпустка</option><option value="Вихідний">📅 Вихідний</option><option value="Поломка авто">🔧 Поломка автомобіля</option></select></label>
+            <label class="field"><span>Дата початку</span><input id="driverRequestStart" class="input" type="date"></label>
+            <label class="field"><span>Дата завершення</span><input id="driverRequestEnd" class="input" type="date"></label>
+          </div>
+          <div class="grid md:grid-cols-3 gap-4 mt-4">
+            <label class="field md:col-span-2"><span>Опис / причина</span><input id="driverRequestText" class="input" placeholder="Напр. потрібен вихідний / пробило колесо / несправність гідравліки"></label>
+            <label class="field"><span>Автомобіль</span><input id="driverRequestTruck" class="input" placeholder="Напр. ВС 1234 АА"></label>
+          </div>
+          <button id="driverRequestBtn" class="btn-primary mt-4">📨 Надіслати заявку логісту</button>
+          <div id="driverRequestsList" class="mt-5 space-y-3"></div>
+        </div>
+      </section>
+
+      <section id="panel-logist" class="panel card p-5 md:p-7 hidden">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-5">
+          <div>
+            <h2 class="title">🧭 Кабінет логіста</h2>
+            <p class="subtitle">У кабінеті логіста зібрано створення рейсів, маршрути, ТТН, повідомлення від водіїв та заявки.</p>
+          </div>
+          <button id="createTripFromMixBtn" class="btn-primary">➕ Створити рейс з поточного рецепту</button>
+        </div>
+
+        <div class="grid xl:grid-cols-2 gap-5">
+          <article class="admin-box">
+            <h3 class="font-black text-lg mb-4">📦 Новий рейс</h3>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <label class="field"><span>Водій</span><select id="tripDriver" class="input"><option value="driver">driver</option><option>Іван Петренко</option><option>Олег Савчук</option></select></label>
+              <label class="field"><span>Автобетонозмішувач</span><input id="tripTruck" class="input" value="ВС 1234 АА / 9 м³"></label>
+              <label class="field"><span>Об’єкт</span><input id="tripObject" class="input" value="Монолітна плита, секція А"></label>
+              <label class="field"><span>Адреса доставки</span><input id="tripAddress" class="input" value="м. Бурштин, будмайданчик №1"></label>
+              <label class="field"><span>Дистанція, км</span><input id="tripDistance" class="input" type="number" value="18"></label>
+              <label class="field"><span>Плановий час виїзду</span><input id="tripTime" class="input" type="time" value="10:30"></label>
+            </div>
+            <button id="saveTripBtn" class="btn-primary mt-4 w-full">Зберегти рейс</button>
+          </article>
+
+          <article class="admin-box">
+            <h3 class="font-black text-lg mb-4">📡 Оперативний контроль</h3>
+            <div id="logistSummary" class="grid sm:grid-cols-2 gap-3"></div>
+            <h4 class="font-black mt-5 mb-2">📨 Повідомлення від водіїв</h4>
+            <div id="driverLiveReports" class="mt-4 space-y-2 text-sm"></div>
+            <h4 class="font-black mt-5 mb-2">📄 ТТН та часові відмітки рейсів</h4>
+            <div id="logistTtnList" class="mt-3 space-y-2 text-sm"></div>
+            <h4 class="font-black mt-5 mb-2">📝 Заявки водіїв і поломки авто</h4>
+            <div id="logistRequestsList" class="mt-3 space-y-2 text-sm"></div>
+          </article>
+        </div>
+
+        <div class="mt-5 overflow-x-auto"><table class="data-table"><thead><tr><th>Статус</th><th>Водій</th><th>Авто</th><th>Рецепт</th><th>Об’єкт</th><th>Дистанція</th><th>Запас часу</th><th>Дія</th></tr></thead><tbody id="tripsTable"></tbody></table></div>
+      </section>
+
+<section id="panel-bzv" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🏭 Синхронізація з БЗВ</h2>
+        <p class="subtitle mb-5">Окрема вкладка для імітації зв’язку з бетонозмішувальним вузлом: вологість матеріалів, стан змішувача, силоси, бункери та останній заміс.</p>
+        <div class="admin-box mt-6" id="bzvSyncBox">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+            <div>
+              <h3 class="font-black text-lg">🏭 Синхронізація з БЗВ</h3>
+              <p class="subtitle">Імітація зв’язку з бетонозмішувальним вузлом: отримання вологості матеріалів, стану змішувача, завантаження силосів і останнього замісу.</p>
+            </div>
+            <button id="bzvSyncBtn" class="btn-primary">🔄 Синхронізувати з БЗВ</button>
+          </div>
+          <div id="bzvStatus" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 text-sm"></div>
+          <div id="bzvLog" class="mt-4 text-sm text-slate-300"></div>
+          <div id="bzvSilos" class="mt-4 overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <section id="panel-transport" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🚚 Транспортування та втрата рухливості</h2>
+        <p class="subtitle mb-5">Система оцінює доставку: відстань, швидкість, очікування, температуру та ризик втрати рухливості.</p>
+        <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <label class="field"><span>Дистанція, км</span><input id="distance" class="input" type="number" value="18" min="0" step="0.5"></label>
+          <label class="field"><span>Середня швидкість, км/год</span><input id="speed" class="input" type="number" value="32" min="5" step="1"></label>
+          <label class="field"><span>Очікування/завантаження, хв</span><input id="waitTime" class="input" type="number" value="10" min="0" step="5"></label>
+          <label class="field"><span>Температура, °C</span><input id="temperature" class="input" type="number" value="22" step="1"></label>
+        </div>
+        <div id="transportCards" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-6"></div>
+        <div class="mt-6 bg-slate-950/75 border border-slate-800 rounded-3xl p-5">
+          <canvas id="slumpChart" height="115"></canvas>
+        </div>
+        <div id="transportAdvice" class="mt-5 rounded-3xl border border-slate-800 bg-slate-950/75 p-5 text-sm leading-7"></div>
+      </section>
+
+      <section id="panel-recipes" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🧾 База рецептур М100–М800</h2>
+        <p class="subtitle mb-5">Стартові рецептури на 1 м³. Після М500 система автоматично підвищує рівень ризику живучості.</p>
+        <div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Марка</th><th>Клас</th><th>Призначення</th><th>Цемент</th><th>Пісок</th><th>Щебінь</th><th>Вода</th><th>W/C</th><th>Базова живучість</th><th>Ризик</th></tr></thead><tbody id="recipesTable"></tbody></table></div>
+      </section>
+
+      <section id="panel-chemistry" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🧪 Хімічні добавки та вплив на суміш</h2>
+        <p class="subtitle mb-5">Деталізовані назви, виробники, дозування та вплив на воду, рухливість, ранню міцність і живучість.</p>
+        <div id="chemCards" class="grid md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <section id="panel-cost" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">💰 Собівартість матеріалів</h2>
+        <p class="subtitle mb-5">Введи ціни — система перерахує вартість замісу і 1 м³.</p>
+        <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <label class="field"><span>Цемент, грн/т</span><input id="priceCement" class="input" type="number" value="4200"></label>
+          <label class="field"><span>Пісок, грн/т</span><input id="priceSand" class="input" type="number" value="550"></label>
+          <label class="field"><span>Щебінь, грн/т</span><input id="priceStone" class="input" type="number" value="900"></label>
+          <label class="field"><span>Хімія, грн/кг</span><input id="priceChem" class="input" type="number" value="95"></label>
+        </div>
+        <div id="costCards" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-6"></div>
+      </section>
+
+      <section id="panel-history" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🗂️ Історія замісів</h2>
+        <p class="subtitle mb-5">Дані зберігаються у браузері через localStorage. Це можна описати як локальне сховище прототипу.</p>
+        <div id="historyList" class="space-y-3"></div>
+      </section>
+
+      <section id="panel-dashboard" class="panel card p-5 md:p-7 hidden">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-5">
+          <div>
+            <h2 class="title">📊 Оперативна панель</h2>
+            <p class="subtitle">Робоче зведення для адміна/логіста: поточний заміс, ризик доставки, собівартість, БЗВ, рейси і швидкі підказки системи.</p>
+          </div>
+          <button id="dashboardRefreshBtn" class="btn-secondary">🔄 Оновити панель</button>
+        </div>
+
+        <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <article class="metric"><span>Поточна рецептура</span><b id="dashCurrentMix">—</b><small id="dashCurrentDetails">марка / рухливість</small></article>
+          <article class="metric"><span>Стан доставки</span><b id="dashDeliveryState">—</b><small id="dashDeliveryDetails">запас часу</small></article>
+          <article class="metric"><span>Собівартість 1 м³</span><b id="dashCostM3">—</b><small id="dashCostTotal">вартість замісу</small></article>
+          <article class="metric"><span>Цемент у силосах</span><b id="dashCement">—</b><small>дані вкладки БЗВ</small></article>
+        </div>
+
+        <div class="grid xl:grid-cols-3 gap-5 mt-5">
+          <article class="admin-box xl:col-span-2">
+            <h3 class="font-black text-lg mb-3">🚦 Черга рейсів і контроль ризику</h3>
+            <div id="dashLiveQueue" class="space-y-3 text-sm"></div>
+          </article>
+          <article class="admin-box">
+            <h3 class="font-black text-lg mb-3">💡 Що зробити зараз</h3>
+            <div id="dashActionPlan" class="text-sm leading-7 text-slate-300"></div>
+          </article>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-4 mt-5">
+          <article class="admin-box"><h3 class="font-black text-lg mb-2">🏭 БЗВ</h3><p id="dashBzvMini" class="text-sm text-slate-300 leading-7">—</p></article>
+          <article class="admin-box"><h3 class="font-black text-lg mb-2">🧪 Якість</h3><p id="dashQualityMini" class="text-sm text-slate-300 leading-7">—</p></article>
+          <article class="admin-box"><h3 class="font-black text-lg mb-2">🔔 Сповіщення</h3><div id="mockNotifications" class="text-sm text-slate-300 leading-7"></div></article>
+        </div>
+      </section>
+
+      <section id="panel-lab" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🧪 Лабораторія якості</h2>
+        <p class="subtitle mb-5">Журнал контролю: осадка конуса, температура, кубики 7/28 діб і висновок лабораторії.</p>
+        <div class="grid md:grid-cols-4 gap-4">
+          <label class="field"><span>Марка</span><input id="labMark" class="input" value="M350"></label>
+          <label class="field"><span>Осадка, см</span><input id="labSlump" class="input" type="number" value="16"></label>
+          <label class="field"><span>Міцність 7 діб, МПа</span><input id="lab7" class="input" type="number" value="24"></label>
+          <label class="field"><span>Міцність 28 діб, МПа</span><input id="lab28" class="input" type="number" value="36"></label>
+        </div>
+        <button id="labSaveBtn" class="btn-primary mt-4">💾 Додати запис лабораторії</button>
+        <div id="labList" class="mt-5 space-y-3"></div>
+      </section>
+
+      <section id="panel-objects" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🏗️ Архів об’єктів</h2>
+        <p class="subtitle mb-5">Демонстраційний архів: об’єкт, адреса, обсяг бетону, марки та кількість рейсів.</p>
+        <div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Об’єкт</th><th>Адреса</th><th>Обсяг</th><th>Марки</th><th>Рейси</th></tr></thead><tbody id="objectsTable"></tbody></table></div>
+      </section>
+
+      <section id="panel-fleet" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🔧 Технічний стан авто</h2>
+        <p class="subtitle mb-5">Модуль механіка: облік авто, водіїв, технічного стану і графіка роботи на завтра.</p>
+        <div class="grid md:grid-cols-2 gap-4">
+          <article class="admin-box"><h3 class="font-black text-lg mb-3">🚚 Автопарк</h3><div id="fleetList" class="space-y-3"></div></article>
+          <article class="admin-box"><h3 class="font-black text-lg mb-3">👷 Графік на завтра</h3><div id="tomorrowList" class="space-y-3"></div></article>
+        </div>
+      </section>
+
+      <section id="panel-storage" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">📦 Склад матеріалів</h2>
+        <p class="subtitle mb-5">Залишки цементу, піску, щебеню та хімії. У дипломі це можна пояснювати як складський модуль.</p>
+        <div id="storageCards" class="grid md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+      </section>
+
+      <section id="panel-admin" class="panel card p-5 md:p-7 hidden">
+        <h2 class="title">🛠️ Адмін-панель</h2>
+        <p class="subtitle mb-5">Тут можна додавати власні рецептури та хімічні добавки. Дані зберігаються у браузері через localStorage.</p>
+
+        <div class="grid xl:grid-cols-2 gap-5">
+          <article class="admin-box">
+            <h3 class="font-black text-lg mb-4">➕ Додати рецептуру</h3>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <label class="field"><span>Марка</span><input id="adminMark" class="input" placeholder="M650"></label>
+              <label class="field"><span>Клас</span><input id="adminClass" class="input" placeholder="C55/67"></label>
+              <label class="field"><span>Назва / призначення</span><input id="adminTitle" class="input" placeholder="Спецбетон"></label>
+              <label class="field"><span>Цільова міцність, МПа</span><input id="adminTarget" class="input" type="number" value="65"></label>
+              <label class="field"><span>Цемент, кг/м³</span><input id="adminCement" class="input" type="number" value="620"></label>
+              <label class="field"><span>Пісок, кг/м³</span><input id="adminSand" class="input" type="number" value="500"></label>
+              <label class="field"><span>Щебінь, кг/м³</span><input id="adminStone" class="input" type="number" value="940"></label>
+              <label class="field"><span>Вода, л/м³</span><input id="adminWater" class="input" type="number" value="158"></label>
+              <label class="field"><span>Базова живучість, хв</span><input id="adminLife" class="input" type="number" value="32"></label>
+              <label class="field"><span>Ризик</span><select id="adminRisk" class="input"><option>середній</option><option>підвищений</option><option>високий</option><option>критичний</option></select></label>
+            </div>
+            <button id="addRecipeBtn" class="btn-primary mt-4 w-full">Зберегти рецептуру</button>
+          </article>
+
+          <article class="admin-box">
+            <h3 class="font-black text-lg mb-4">➕ Додати хімію</h3>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <label class="field"><span>Виробник</span><input id="adminMaker" class="input" placeholder="Sika"></label>
+              <label class="field"><span>Назва</span><input id="adminChemName" class="input" placeholder="ViscoCrete ..."></label>
+              <label class="field"><span>Дозування</span><input id="adminDosage" class="input" placeholder="0.5–1.5% від цементу"></label>
+              <label class="field"><span>Тип</span><input id="adminType" class="input" placeholder="PCE суперпластифікатор"></label>
+              <label class="field"><span>Зниження води, %</span><input id="adminWaterReduce" class="input" type="number" value="18"></label>
+              <label class="field"><span>Приріст рухливості</span><input id="adminSlumpGain" class="input" type="number" value="1"></label>
+              <label class="field"><span>+ живучість, хв</span><input id="adminRetention" class="input" type="number" value="40"></label>
+              <label class="field"><span>Рання міцність</span><input id="adminEarly" class="input" type="number" value="3"></label>
+              <label class="field sm:col-span-2"><span>Примітка</span><input id="adminNote" class="input" placeholder="Для П4 і дальнього транспортування"></label>
+            </div>
+            <button id="addChemBtn" class="btn-primary mt-4 w-full">Зберегти добавку</button>
+          </article>
+        </div>
+
+        <div class="grid xl:grid-cols-2 gap-5 mt-5">
+          <article class="admin-box"><h3 class="font-black mb-3">Власні рецептури</h3><div id="adminRecipesList" class="space-y-2 text-sm"></div></article>
+          <article class="admin-box"><h3 class="font-black mb-3">Власна хімія</h3><div id="adminChemList" class="space-y-2 text-sm"></div></article>
+        </div>
+        <button id="resetAdminBtn" class="btn-danger mt-5">Очистити власні додавання</button>
+      </section>
+
+      <section id="printArea" class="print-card hidden">
+        <div class="no-print flex justify-between items-center mb-4">
+          <h2 class="text-slate-900 font-black text-xl">Попередній перегляд техкарти</h2>
+          <div class="flex gap-2">
+            <button id="printNowBtn" class="btn-primary">Друкувати</button>
+            <button id="closePrintBtn" class="btn-danger">Закрити</button>
+          </div>
+        </div>
+        <h1>Технологічна карта бетонної суміші</h1>
+        <div id="printContent"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="v30_features.js"></script>
+</body>
+</html>
